@@ -46,7 +46,7 @@ Checks that every row in `df_a` has a matching row in `df_b` with the same value
 | `abs_tol` / `rel_tol` | `0` | Numeric tolerance for all numeric columns. Equal if `abs(a-b) <= abs_tol + rel_tol * max(abs(a), abs(b))`. |
 | `tolerances` | `None` | Per column: `{"amount": 0.01, "rate": dp.Tolerance(rel=1e-9)}`. |
 | `timestamp_tol_seconds` | `0` | Timestamps within N seconds are equal. |
-| `as_strings` | `False` | Compare every value as canonical text, so `"42"`, `42`, `42.0` and `42.00` are equal. See [how it works](how-it-works.md#string-mode). |
+| `as_strings` | `False` | Compare values as canonical text, so `"42"`, `42`, `42.0` and `42.00` are equal. Only columns whose types differ are converted. See [how it works](how-it-works.md#string-mode). |
 | `trim_strings` | `False` | Ignore leading and trailing whitespace. |
 | `case_insensitive_values` | `False` | `"ABC" == "abc"`. |
 | `empty_string_as_null` | `False` | `"" == NULL`. |
@@ -96,7 +96,8 @@ r = dp.compare(old, new, keys=["order_id"], name_a="hive", name_b="uc",
 | `to_dict()` / `to_json()` | Machine-readable result for CI |
 | `assert_ok()` | Raises `AssertionError` with the summary if it failed |
 | `save("cat.schema.table")` | Appends one row (with the full JSON) to a history table |
-| `unpersist()` | Frees the cache early |
+| `unpersist()` | Frees the cache. Automatic on PASS; on FAIL it's kept for fast drilling. Detail frames still work after. |
+| `with dp.compare(...) as r:` | Same as calling `unpersist()` at the end of the block |
 
 ---
 

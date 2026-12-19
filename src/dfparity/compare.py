@@ -17,7 +17,7 @@ from pyspark.sql.types import StringType
 from . import report as R
 from .normalize import (
     ColumnPair, Options, SchemaDiff, align, bucket_expr, cast_to, col, equal, hash_cell, is_wide, prep,
-    to_string,
+    same_type, to_string,
 )
 
 Keys = Union[None, str, Sequence[str]]
@@ -135,8 +135,15 @@ class ParityResult:
             raise AttributeError(f"{name} is not available in {self.mode} mode")
         return self._frames[name]
 
+    def __enter__(self) -> "ParityResult":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.unpersist()
+
     def unpersist(self) -> None:
-        """Release cached detail data (done automatically when the result passes)."""
+        """Release cached detail data. Automatic on PASS; on FAIL the cache is kept
+        so drilling into the diff is fast. Detail frames still work afterwards."""
         for df in self._persisted:
             try:
                 df.unpersist()
@@ -314,8 +321,11 @@ def compare(
 
     pairs, sdiff = align(df_a.schema, df_b.schema, column_map, ignore_columns, case_sensitive_names)
     if as_strings:
+        # Only columns whose types differ need text. Same type on both sides:
+        # typed equality gives the same answer and skips costly conversions.
         for p in pairs:
-            p.common = StringType()
+            if not same_type(p.a_type, p.b_type):
+                p.common = StringType()
     norm = (lambda s: s) if case_sensitive_names else str.lower
     by_name = {norm(p.name): p for p in pairs}
     missing = [k for k in key_list if norm(k) not in by_name]
@@ -345,7 +355,7 @@ def compare(
 def _value(p: ColumnPair, which: str, o: Options) -> Column:
     """Normalized value of one column on one side, in the pair's common type."""
     name, src = (p.a_name, p.a_type) if which == "a" else (p.b_name, p.b_type)
-    if o.as_strings:
+    if o.as_strings and not same_type(p.a_type, p.b_type):
         return to_string(col(name), src, o)
     return prep(cast_to(col(name), src, p.common), p.common, o)
 

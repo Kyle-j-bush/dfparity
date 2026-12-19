@@ -48,6 +48,10 @@ Use it when types changed in ways casting can't reconcile, e.g. a column that wa
 | array / map / struct | JSON (map entries sorted) | `[1,2]` → `"[1,2]"` |
 | string | itself | |
 
+Only columns whose types **differ** between the two sides are converted. When both sides have the
+same type, comparing typed values gives the same answer and skips the cost of conversion.
+(Fingerprints convert every column, because each side is fingerprinted without seeing the other.)
+
 Then `trim_strings`, `case_insensitive_values` and `empty_string_as_null` apply to the text.
 Numeric tolerances don't apply in string mode, because text has no "close enough". Use
 `round_floats` to absorb float noise before the conversion.
@@ -134,6 +138,30 @@ the hash but is within tolerance still passes.
 | `compare_fingerprints` | none (driver-side dict compare) | — | — |
 | `drill_down` | each side once (filtered) | 1 join on bad buckets only | — |
 | `check_migration` | 2 fingerprints per table, run in parallel | drill-down only on failure | — |
+
+## Measured
+
+`scripts/bench.py`: 1M rows × 21 columns (6 int, 4 double, 10 strings of about 100 chars), with 10 planted
+differences. Laptop, Spark local mode. A cluster is faster in absolute terms, and hash-first should
+help *more* there, because shuffles cross the network instead of local disk.
+
+| Strategy | Time |
+|---|---|
+| keyed, exact values (`hash_values=False`) | 20.5s |
+| **keyed, hash-first (default)** | **10.9s** |
+| keyed, `as_strings` with 10 drifted columns (numbers stored as text) | 20.7s |
+| keyed, `sample_keys=0.01` | 1.8s |
+| keyless (row hash) | 3.8s |
+| fingerprint both sides + compare | 4.3s |
+
+The 1% sample **passed** here because it happened not to include any of the 10 planted diffs. Sampling
+is a smoke test for systematic problems, not proof.
+
+## Caching
+
+A failed `compare` keeps its join cached so `mismatches` and the other detail frames are fast. In
+loops, release it with `r.unpersist()` or `with dp.compare(...) as r:`. Results that pass, and
+every table inside `check_migration`, release their cache automatically.
 
 ## Is a hash "really" comparing the data?
 

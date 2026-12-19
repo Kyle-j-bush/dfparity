@@ -202,6 +202,7 @@ def _check_one(spark, src, tgt, keys, mode, drill_down, check_metadata, kwargs, 
     if mode == "compare":
         res = compare_tables(src, tgt, keys, spark=spark, check_metadata=check_metadata,
                              name_a=src, name_b=tgt, **kwargs)
+        res.unpersist()  # many tables: don't pile up caches; detail frames still work
         return TableCheck(src, tgt, res.status, res.rows_a, res.rows_b, res.issues, res.warnings,
                           time.time() - start, result=res)
 
@@ -212,6 +213,7 @@ def _check_one(spark, src, tgt, keys, mode, drill_down, check_metadata, kwargs, 
     status, issues, warnings, result = diff.status, diff.issues, diff.warnings, diff
     if not diff.passed and drill_down and keys and diff.buckets_differ:
         res = diff.drill_down(spark.table(src), spark.table(tgt), **kwargs)
+        res.unpersist()
         # identical buckets are identical data, so the drill-down (which honors
         # tolerances) over the differing buckets is the authoritative verdict
         status, issues = res.status, res.issues

@@ -25,11 +25,14 @@ base = s.range(n).select(
 )
 a = base.cache(); a.count()
 b = base.withColumn("s3", F.when(F.col("id") % 100_000 == 0, F.lit("changed")).otherwise(F.col("s3"))).cache(); b.count()
+# same data, but numbers stored as text (a typical hive -> UC type drift)
+b_text = b.select("id", *[F.col(c).cast("string").alias(c) if c[0] in "id" and c != "id" else F.col(c)
+                          for c in b.columns if c != "id"]).cache(); b_text.count()
 
 runs = [
     ("keyed, exact values", lambda: dp.compare(a, b, "id", hash_values=False, sample_size=5)),
     ("keyed, hash-first (default)", lambda: dp.compare(a, b, "id", sample_size=5)),
-    ("keyed, as_strings", lambda: dp.compare(a, b, "id", as_strings=True, sample_size=5)),
+    ("keyed, as_strings (10 cols)", lambda: dp.compare(a, b_text, "id", as_strings=True, sample_size=5)),
     ("keyed, 1% sample_keys", lambda: dp.compare(a, b, "id", sample_keys=0.01, sample_size=5)),
     ("keyless (row hash)", lambda: dp.compare(a, b, sample_size=5)),
     ("fingerprint x2 + diff", lambda: dp.compare_fingerprints(dp.fingerprint(a, "id"), dp.fingerprint(b, "id"))),
@@ -39,3 +42,4 @@ for label, fn in runs:
     t = time.time()
     r = fn()
     print(f"{label:<30} {time.time() - t:6.1f}s  {r.summary().splitlines()[0]}")
+    getattr(r, "unpersist", lambda: None)()  # otherwise the next run can reuse this cache
