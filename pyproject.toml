@@ -1,0 +1,26 @@
+[project]
+name = "dfparity"
+version = "0.1.0"
+description = "Fast, migration-grade DataFrame and table parity checks for Spark / Databricks."
+readme = "README.md"
+requires-python = ">=3.9"
+# No hard pyspark dependency on purpose: Databricks ships its own pyspark and
+# installing another one into a cluster breaks things.
+dependencies = []
+
+[project.optional-dependencies]
+spark = ["pyspark>=3.4"]
+
+[dependency-groups]
+dev = ["pytest>=8", "pyspark[connect]>=4.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dfparity"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

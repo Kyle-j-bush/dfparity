@@ -1,0 +1,17 @@
+"""dfparity: prove two DataFrames / tables / schemas hold the same data."""
+
+from .compare import ParityResult, compare
+from .fingerprint import Fingerprint, FingerprintDiff, compare_fingerprints, fingerprint
+from .keys import infer_keys
+from .migrate import MigrationReport, TableCheck, check_migration
+from .normalize import Options, SchemaDiff, Tolerance
+from .tables import compare_tables, fingerprint_table, read, table_metadata
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "compare", "compare_tables", "ParityResult",
+    "fingerprint", "fingerprint_table", "compare_fingerprints", "Fingerprint", "FingerprintDiff",
+    "check_migration", "MigrationReport", "TableCheck",
+    "infer_keys", "read", "table_metadata", "Options", "SchemaDiff", "Tolerance",
+]
