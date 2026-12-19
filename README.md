@@ -59,10 +59,12 @@ Install and recipes: **[docs/databricks.md](docs/databricks.md)**.
 ## Install
 
 ```bash
-pip install dfparity            # from PyPI (not published yet, see below)
+pip install dfparity
 ```
 ```python
-# Databricks notebook, before the public release or for a pinned build:
+# or, in a Databricks notebook:
+%pip install dfparity
+# or a pinned wheel from a Volume:
 %pip install /Volumes/<cat>/<schema>/<vol>/dfparity-0.1.0-py3-none-any.whl
 ```
 
