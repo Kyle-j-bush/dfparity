@@ -87,6 +87,24 @@ def compare_tables(a: TableLike, b: TableLike, keys=None, *, spark=None, check_m
     return res
 
 
+def compare_queries(sql_a: str, sql_b: str, keys=None, *, spark=None, **kwargs) -> ParityResult:
+    """Compare the results of two SQL queries (SELECT / WITH ...).
+
+    keys: column(s) present in BOTH query results, or "auto" to infer one from
+    query A. Without keys the results are compared as multisets (exact rows).
+    All compare() options apply. Delta metadata checks don't (there's no table).
+    """
+    spark = spark or _active_spark()
+    kwargs.setdefault("name_a", _short(sql_a))
+    kwargs.setdefault("name_b", _short(sql_b))
+    return compare(spark.sql(sql_a), spark.sql(sql_b), keys, **kwargs)
+
+
+def _short(sql: str) -> str:
+    s = " ".join(sql.split())
+    return s if len(s) <= 60 else s[:57] + "..."
+
+
 def fingerprint_table(spec: TableLike, keys=None, *, spark=None, **kwargs) -> Fingerprint:
     df, label = read(spec, spark)
     kwargs.setdefault("name", label)

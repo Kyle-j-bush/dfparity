@@ -1,15 +1,39 @@
 [project]
 name = "dfparity"
 version = "0.1.0"
-description = "Fast, migration-grade DataFrame and table parity checks for Spark / Databricks."
+description = "Prove two DataFrames, tables, queries or schemas hold the same data. Built for Databricks migrations."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Kyle-j-bush" }]
 requires-python = ">=3.9"
-# No hard pyspark dependency on purpose: Databricks ships its own pyspark and
-# installing another one into a cluster breaks things.
+keywords = ["spark", "pyspark", "databricks", "dataframe", "testing", "migration", "unity-catalog", "delta"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+]
+# No hard pyspark dependency on purpose: Databricks and Spark clusters ship
+# their own pyspark, and installing another copy into a cluster breaks things.
 dependencies = []
 
 [project.optional-dependencies]
 spark = ["pyspark>=3.4"]
+
+[project.urls]
+Homepage = "https://github.com/Kyle-j-bush/dfparity"
+Repository = "https://github.com/Kyle-j-bush/dfparity"
+Issues = "https://github.com/Kyle-j-bush/dfparity/issues"
+Changelog = "https://github.com/Kyle-j-bush/dfparity/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["pytest>=8", "pyspark[connect]>=4.0"]

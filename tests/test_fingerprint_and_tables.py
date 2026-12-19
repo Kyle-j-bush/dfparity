@@ -96,6 +96,28 @@ def test_check_migration(spark):
     assert full.passed
 
 
+def test_compare_queries(spark):
+    spark.sql("CREATE DATABASE IF NOT EXISTS legacy")
+    _df(spark).write.mode("overwrite").saveAsTable("legacy.orders")
+    a = "SELECT id, upper(name) AS name, amt FROM legacy.orders"
+    b = "WITH x AS (SELECT id, upper(name) AS name, amt FROM legacy.orders WHERE id != 3) SELECT * FROM x"
+    r = dp.compare_queries(a, b, keys="id", name_a="old logic", name_b="new logic")
+    assert r.only_in_a_count == 1 and r.mismatched_rows == 0
+    assert r.name_b == "new logic"
+
+    r2 = dp.compare_queries(a, a)                       # no keys: multiset, identical
+    assert r2.passed and r2.mode == "keyless"
+    assert r2.name_a.startswith("SELECT id, upper(name)")
+
+    r3 = dp.compare_queries("SELECT id, name, amt FROM legacy.orders",
+                            "SELECT * FROM legacy.orders WHERE MOD(id, 2) = 0", keys="auto")
+    assert r3.keys == ["id"] and r3.only_in_a_count == 500, r3.summary()
+
+    r4 = dp.compare_queries(a, a.replace("upper(name)", "lower(name)"), keys="id")
+    assert r4.passed is False
+    assert {k: v for k, v in r4.column_mismatches.items() if v} == {"name": 1000}
+
+
 def test_compare_tables_with_query(spark):
     spark.sql("CREATE DATABASE IF NOT EXISTS legacy")
     _df(spark).write.mode("overwrite").saveAsTable("legacy.q")

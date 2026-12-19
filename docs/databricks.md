@@ -68,6 +68,19 @@ To see rows, write the new runtime's output to a table, then
 dp.compare_tables("main.gold.revenue@v118", "main.gold.revenue", keys="auto").display()
 ```
 
+### Rewritten query vs. original query
+
+```python
+dp.compare_queries(
+    "SELECT order_id, amount FROM sales.orders_old WHERE ds = '2025-01-01'",
+    "SELECT order_id, total AS amount FROM sales.orders_v2 WHERE ds = '2025-01-01'",
+    keys="order_id", tolerances={"amount": 0.01},
+).display()
+```
+
+Both queries must return the same column names; use `keys="auto"` if there's no
+obvious key. Without keys, rows are compared as an exact multiset.
+
 ### Types changed during migration (string ↔ int, etc.)
 
 ```python

@@ -30,6 +30,7 @@ Example text report (`print(r)`):
 |---|---|
 | `dp.compare(a, b, keys)` | Compare two DataFrames value by value |
 | `dp.compare_tables(a, b, keys)` | Same, with table names, `table@v12` time travel, or SQL |
+| `dp.compare_queries(sql_a, sql_b, keys)` | Check a rewritten query against the original |
 | `dp.check_migration("hive_metastore.s", "main.s")` | Check every table in a schema, in parallel |
 | `dp.fingerprint(df, keys)` / `dp.fingerprint_table(name)` | Make a small, portable checksum of a table |
 | `dp.compare_fingerprints(fa, fb)` | Compare checksums made on different clusters, runtimes or workspaces |
@@ -58,14 +59,18 @@ Install and recipes: **[docs/databricks.md](docs/databricks.md)**.
 ## Install
 
 ```bash
-uv build   # dist/dfparity-0.1.0-py3-none-any.whl -> upload to a Volume
+pip install dfparity            # from PyPI (not published yet, see below)
 ```
 ```python
+# Databricks notebook, before the public release or for a pinned build:
 %pip install /Volumes/<cat>/<schema>/<vol>/dfparity-0.1.0-py3-none-any.whl
 ```
 
 pyspark is intentionally not a dependency, because Databricks provides it.
 Works on classic, UC shared and serverless compute (Spark Connect).
+
+Apache-2.0 licensed. Security policy: [SECURITY.md](SECURITY.md).
+Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Develop
 

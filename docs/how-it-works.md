@@ -130,6 +130,7 @@ the hash but is within tolerance still passes.
 | Call | Source reads | Shuffles | Shuffled per row |
 |---|---|---|---|
 | `compare(keys)` that passes | each side once (+ key-only read for the duplicate check) | 1 join | keys + narrow cols + 8 B per wide col |
+| `compare_queries(a, b, keys)` | same as `compare`: each query once | 1 join | same |
 | `compare(keys)` that fails | + one more read to fetch values for differing keys | + join with the (small) diff key set | — |
 | `compare(keys, hash_values=False)` | same | 1 join | **full values** |
 | `compare(keys, sample_keys=p)` | each side once | 1 join on ~p of rows | same as above × p |
@@ -162,6 +163,14 @@ is a smoke test for systematic problems, not proof.
 A failed `compare` keeps its join cached so `mismatches` and the other detail frames are fast. In
 loops, release it with `r.unpersist()` or `with dp.compare(...) as r:`. Results that pass, and
 every table inside `check_migration`, release their cache automatically.
+
+## Security notes
+
+dfparity runs inside your Spark session with your permissions. It makes no network calls and reads
+no credentials. Query strings and table names you pass are sent to your Spark session as SQL, so
+only pass SQL you trust. Fingerprint files hold hashes and counts, never row values. Report tables
+saved with `save()` hold up to `sample_size` example values per difference, so protect them like the
+source data. See [SECURITY.md](../SECURITY.md).
 
 ## Is a hash "really" comparing the data?
 

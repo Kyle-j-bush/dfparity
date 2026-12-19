@@ -11,6 +11,7 @@ import dfparity as dp
 |---|---|---|
 | [`dp.compare(a, b, keys)`](#compare) | Compare two DataFrames value by value | `ParityResult` |
 | [`dp.compare_tables(a, b, keys)`](#compare_tables) | Same, but pass table names, time-travel specs or SQL | `ParityResult` |
+| [`dp.compare_queries(sql_a, sql_b, keys)`](#compare_queries) | Check two SQL queries against each other | `ParityResult` |
 | [`dp.fingerprint(df, keys)`](#fingerprint) | Summarize a DataFrame into a small JSON checksum | `Fingerprint` |
 | [`dp.fingerprint_table(spec, keys)`](#fingerprint) | Same, for a table name, time-travel spec or SQL | `Fingerprint` |
 | [`dp.compare_fingerprints(fa, fb)`](#compare_fingerprints) | Compare two fingerprints (from anywhere) | `FingerprintDiff` |
@@ -125,6 +126,39 @@ columns, clustering columns and table properties. Differences go in
 dp.compare_tables("hive_metastore.sales.orders", "main.sales.orders", keys="order_id")
 dp.compare_tables("main.gold.revenue@v118", "main.gold.revenue", keys=["day", "region"])
 ```
+
+---
+
+## compare_queries
+
+```python
+dp.compare_queries(sql_a, sql_b, keys=None, *, spark=None, **compare_kwargs) -> ParityResult
+```
+
+Runs two SQL queries (`SELECT ...` or `WITH ...`) and compares their results
+exactly like `compare`. Use it to check a rewritten query against the original
+before switching a view, dashboard or pipeline over to it.
+
+| Argument | Meaning |
+|---|---|
+| `sql_a`, `sql_b` | The two queries. Both must return the same column names (aliases count; order doesn't matter). |
+| `keys` | A column (or columns) present in **both** results, or `"auto"` to infer one from query A. Without keys the results are compared as row multisets: exact rows, but no per-column detail. |
+| `**compare_kwargs` | Every `compare` option: tolerances, `as_strings`, `ignore_columns`, `sample_keys`, ... |
+
+The returned `ParityResult` is the same object `compare` returns. Delta metadata
+checks don't apply, since there's no table. Defaults `name_a` / `name_b` to the
+queries so the report is readable.
+
+```python
+dp.compare_queries(
+    "SELECT order_id, amount FROM sales.orders_old WHERE ds = '2025-01-01'",
+    "SELECT order_id, total AS amount FROM sales.orders_v2 WHERE ds = '2025-01-01'",
+    keys="order_id", tolerances={"amount": 0.01},
+).display()
+```
+
+To compare a query against a table, or the table before and after a rewrite,
+use `compare_tables(query, "cat.schema.table", keys=...)`.
 
 ---
 
