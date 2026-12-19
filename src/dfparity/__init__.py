@@ -1,5 +1,13 @@
 """dfparity: prove two DataFrames / tables / schemas hold the same data."""
 
+try:
+    import pyspark  # noqa: F401
+except ImportError as e:  # pragma: no cover
+    raise ImportError(
+        "dfparity needs pyspark. On Databricks it's already installed; "
+        "elsewhere run: pip install 'dfparity[spark]'"
+    ) from e
+
 from .compare import ParityResult, compare
 from .fingerprint import Fingerprint, FingerprintDiff, compare_fingerprints, fingerprint
 from .keys import infer_keys

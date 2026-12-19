@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Clear error message when pyspark is missing.
+- Dev lockfile pinned to patched pytest and pyarrow.
+
 ## 0.1.0 (2026-12-19)
 
 First public release.
